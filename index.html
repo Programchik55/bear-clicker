@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Bear Clicker</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .balance {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .balance-row {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+        .balance-item {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .balance-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .star-button {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffd700 0%, #ff8c00 100%);
+            border: none;
+            font-size: 100px;
+            margin: 30px auto;
+            display: block;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.5);
+            transition: transform 0.1s;
+        }
+        .star-button:active {
+            transform: scale(0.95);
+        }
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.2);
+            padding: 5px;
+            border-radius: 15px;
+        }
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .tab.active {
+            background: rgba(255,255,255,0.2);
+            font-weight: bold;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .shop-item {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .buy-btn {
+            background: #4CAF50;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .buy-btn:disabled {
+            background: #888;
+            opacity: 0.5;
+        }
+        .leaderboard-item {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .miner-section {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+        }
+        .big-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            border: none;
+            color: white;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+        .big-btn:disabled {
+            background: #888;
+            opacity: 0.5;
+        }
+        .floating-star {
+            position: fixed;
+            font-size: 30px;
+            pointer-events: none;
+            animation: float-up 1s ease-out forwards;
+            z-index: 1000;
+        }
+        @keyframes float-up {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+        .timer {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffd700;
+            margin: 10px 0;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(76, 175, 80, 0.95);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-weight: bold;
+            z-index: 2000;
+            animation: slide-down 0.3s ease-out;
+        }
+        @keyframes slide-down {
+            from { transform: translate(-50%, -100px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧸 Bear Clicker</h1>
+        </div>
+
+        <div class="balance">
+            <div class="balance-row">
+                <div>
+                    <div class="balance-item">⭐ <span id="stars">0</span></div>
+                    <div class="balance-label">Звёзды</div>
+                </div>
+                <div>
+                    <div class="balance-item">🧸 <span id="bears">0</span></div>
+                    <div class="balance-label">Мишки</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('clicker')">⭐ Тап</button>
+            <button class="tab" onclick="switchTab('shop')">🎁 Магазин</button>
+            <button class="tab" onclick="switchTab('miner')">⛏ Майнер</button>
+            <button class="tab" onclick="switchTab('top')">🏆 Топ</button>
+        </div>
+
+        <!-- ТАПАЛКА -->
+        <div id="clicker" class="tab-content active">
+            <button class="star-button" onclick="tap(event)">⭐</button>
+            <p style="text-align:center; opacity:0.8;">Тапай и копи звёзды!</p>
+            <button class="big-btn" onclick="claimDaily()" id="dailyBtn">
+                🎁 Ежедневная награда (+25 ⭐)
+            </button>
+        </div>
+
+        <!-- МАГАЗИН -->
+        <div id="shop" class="tab-content">
+            <h2 style="margin-bottom:15px;">🏪 Магазин мишек</h2>
+            <div class="shop-item">
+                <div>
+                    <div style="font-size:20px;">🧸 Обычный</div>
+                    <div style="opacity:0.7;">Цена: 10 ⭐</div>
+                </div>
+                <button class="buy-btn" onclick="buy(10, 1)">Купить</button>
+            </div>
+            <div class="shop-item">
+                <div>
+                    <div style="font-size:20px;">🧸 Золотой</div>
+                    <div style="opacity:0.7;">Цена: 50 ⭐ (+5 🧸)</div>
+                </div>
+                <button class="buy-btn" onclick="buy(50, 5)">Купить</button>
+            </div>
+            <div class="shop-item">
+                <div>
+                    <div style="font-size:20px;">🧸 Алмазный</div>
+                    <div style="opacity:0.7;">Цена: 100 ⭐ (+15 🧸)</div>
+                </div>
+                <button class="buy-btn" onclick="buy(100, 15)">Купить</button>
+            </div>
+            <div class="shop-item">
+                <div>
+                    <div style="font-size:20px;">🧸 Легендарный</div>
+                    <div style="opacity:0.7;">Цена: 500 ⭐ (+100 🧸)</div>
+                </div>
+                <button class="buy-btn" onclick="buy(500, 100)">Купить</button>
+            </div>
+        </div>
+
+        <!-- МАЙНЕР -->
+        <div id="miner" class="tab-content">
+            <div class="miner-section">
+                <h2>⛏ Майнер звёзд</h2>
+                <p style="margin:10px 0; opacity:0.8;">0.5 ⭐/сек • 30 минут • ~900 ⭐</p>
+                <div class="timer" id="minerTimer">Готов к запуску</div>
+                <button class="big-btn" onclick="startMiner()" id="minerBtn">
+                    ▶️ Запустить майнер
+                </button>
+            </div>
+        </div>
+
+        <!-- ТОП -->
+        <div id="top" class="tab-content">
+            <h2 style="margin-bottom:15px;">🏆 Топ игроков</h2>
+            <div id="leaderboard">Загрузка...</div>
+        </div>
+    </div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+
+    // ВАЖНО: замени URL на адрес твоего сервера!
+    const API_URL = 'https://ТВОЙ_СЕРВЕР_ЗДЕСЬ';
+
+    let userData = { stars: 0, bears: 0 };
+    let userId = tg.initDataUnsafe?.user?.id || 'test_user';
+    let userName = tg.initDataUnsafe?.user?.first_name || 'Player';
+    let minerInterval = null;
+    let minerEndTime = null;
+
+    // Локальное сохранение в браузере
+    function saveLocal() {
+        localStorage.setItem('bearClickerData', JSON.stringify(userData));
+        localStorage.setItem('minerEndTime', minerEndTime || '');
+    }
+
+    function loadLocal() {
+        const saved = localStorage.getItem('bearClickerData');
+        if (saved) userData = JSON.parse(saved);
+        const minerEnd = localStorage.getItem('minerEndTime');
+        if (minerEnd && parseInt(minerEnd) > Date.now()) {
+            minerEndTime = parseInt(minerEnd);
+            startMinerTimer();
+        }
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('stars').textContent = userData.stars.toFixed(1);
+        document.getElementById('bears').textContent = userData.bears;
+    }
+
+    function showNotification(text) {
+        const notif = document.createElement('div');
+        notif.className = 'notification';
+        notif.textContent = text;
+        document.body.appendChild(notif);
+        setTimeout(() => notif.remove(), 2000);
+    }
+
+    function tap(event) {
+        userData.stars += 1;
+        updateUI();
+        saveLocal();
+        
+        // Анимация летящей звезды
+        const star = document.createElement('div');
+        star.className = 'floating-star';
+        star.textContent = '+1 ⭐';
+        star.style.left = (event.clientX - 30) + 'px';
+        star.style.top = (event.clientY - 30) + 'px';
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 1000);
+
+        // Вибрация
+        tg.HapticFeedback.impactOccurred('light');
+        
+        // Синхронизация с сервером раз в 5 тапов
+        if (Math.floor(userData.stars) % 5 === 0) {
+            syncWithServer();
+        }
+    }
+
+    function buy(price, bears) {
+        if (userData.stars >= price) {
+            userData.stars -= price;
+            userData.bears += bears;
+            updateUI();
+            saveLocal();
+            showNotification(`✅ Куплено +${bears} 🧸`);
+            tg.HapticFeedback.notificationOccurred('success');
+            syncWithServer();
+        } else {
+            showNotification(`❌ Не хватает ${(price - userData.stars).toFixed(1)} ⭐`);
+            tg.HapticFeedback.notificationOccurred('error');
+        }
+    }
+
+    function claimDaily() {
+        const lastDaily = localStorage.getItem('lastDaily');
+        const now = Date.now();
+        if (lastDaily && now - parseInt(lastDaily) < 24 * 60 * 60 * 1000) {
+            const left = 24 * 60 * 60 * 1000 - (now - parseInt(lastDaily));
+            const h = Math.floor(left / 3600000);
+            const m = Math.floor((left % 3600000) / 60000);
+            showNotification(`⏳ Жди ${h}ч ${m}мин`);
+            return;
+        }
+        userData.stars += 25;
+        localStorage.setItem('lastDaily', now.toString());
+        updateUI();
+        saveLocal();
+        showNotification('🎁 +25 ⭐!');
+        tg.HapticFeedback.notificationOccurred('success');
+        syncWithServer();
+    }
+
+    function startMiner() {
+        if (minerEndTime && Date.now() < minerEndTime) {
+            showNotification('⛏ Майнер уже работает!');
+            return;
+        }
+        minerEndTime = Date.now() + 30 * 60 * 1000; // 30 минут
+        saveLocal();
+        startMinerTimer();
+        showNotification('✅ Майнер запущен!');
+        tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    function startMinerTimer() {
+        const btn = document.getElementById('minerBtn');
+        btn.disabled = true;
+        btn.textContent = '⛏ Работает...';
+
+        if (minerInterval) clearInterval(minerInterval);
+        
+        minerInterval = setInterval(() => {
+            const left = minerEndTime - Date.now();
+            if (left <= 0) {
+                clearInterval(minerInterval);
+                minerEndTime = null;
+                localStorage.removeItem('minerEndTime');
+                document.getElementById('minerTimer').textContent = 'Готов к запуску';
+                btn.disabled = false;
+                btn.textContent = '▶️ Запустить майнер';
+                showNotification('⛏ Майнер закончил работу!');
+                syncWithServer();
+                return;
+            }
+            // Добавляем звёзды каждую секунду
+            userData.stars += 0.5;
+            updateUI();
+            saveLocal();
+
+            const m = Math.floor(left / 60000);
+            const s = Math.floor((left % 60000) / 1000);
+            document.getElementById('minerTimer').textContent = `⏳ ${m}м ${s}с`;
+
+            // Синхронизация раз в 30 секунд
+            if (s % 30 === 0) syncWithServer();
+        }, 1000);
+    }
+
+    function switchTab(name) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById(name).classList.add('active');
+        if (name === 'top') loadLeaderboard();
+    }
+
+    async function syncWithServer() {
+        try {
+            await fetch(`${API_URL}/save`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: userId,
+                    name: userName,
+                    stars: userData.stars,
+                    bears: userData.bears
+                })
+            });
+        } catch(e) { console.log('Сервер недоступен, играем локально'); }
+    }
+
+    async function loadLeaderboard() {
+        const board = document.getElementById('leaderboard');
+        try {
+            const res = await fetch(`${API_URL}/top`);
+            const data = await res.json();
+            const medals = ['🥇','🥈','🥉'];
+            board.innerHTML = data.map((u, i) => `
+                <div class="leaderboard-item">
+                    <span>${medals[i] || (i+1)+'.'} ${u.name}</span>
+                    <span>🧸 ${u.bears}</span>
+                </div>
+            `).join('') || '<p>Пока пусто</p>';
+        } catch(e) {
+            board.innerHTML = '<p>Не удалось загрузить топ</p>';
+        }
+    }
+
+    // Загрузка при старте
+    loadLocal();
+    syncWithServer();
+</script>
+</body>
+</html>
